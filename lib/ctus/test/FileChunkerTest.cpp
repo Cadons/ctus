@@ -11,6 +11,7 @@
 #include "chunk/IFileChunker.h"
 #include "chunk/FileChunker.h"
 #include "chunk/TUSChunk.h"
+#include "cache/PrivateStorage.h"
 
 class FileChunkerTest : public ::testing::Test {
 public:
@@ -57,7 +58,14 @@ TEST_F(FileChunkerTest, GetTUSTempDir) {
         TUS::Chunk::FileChunker>("TestApp", "c52cb3d0-2ac4-4eb4-8d3a-2b9919389a2e", testFilePath);
     std::filesystem::path tempDir = chunker->getTemporaryDir();
     EXPECT_TRUE(std::filesystem::exists(tempDir));
-    EXPECT_TRUE(tempDir.string().find("TUS") != std::string::npos);
+    // Chunks live in the private per-user directory of the app, not in the shared temp dir
+    const auto appDir = TUS::Cache::PrivateStorage::appDirectory("TestApp");
+    EXPECT_EQ(tempDir, appDir / "files" / "c52cb3d0-2ac4-4eb4-8d3a-2b9919389a2e");
+#ifndef _WIN32
+    const auto perms = std::filesystem::status(appDir).permissions();
+    EXPECT_EQ(perms & (std::filesystem::perms::group_all | std::filesystem::perms::others_all),
+              std::filesystem::perms::none);
+#endif
 }
 
 TEST_F(FileChunkerTest, LoadChunks) {

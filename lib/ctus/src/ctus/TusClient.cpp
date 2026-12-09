@@ -66,6 +66,13 @@ TusClient::TusClient(std::string appName, std::string url, path filePath,
 
 TusClient::~TusClient() {
     m_httpClient->abortAll();
+    // The chunk files are a full copy of the uploaded file: never leave them behind.
+    try {
+        std::error_code ec;
+        std::filesystem::remove_all(m_fileChunker->getTemporaryDir(), ec);
+    } catch (const std::exception &) {
+        // A destructor must not throw
+    }
 }
 
 void TusClient::createTusFile() {

@@ -3,6 +3,7 @@ set(CTUS_HEADERS
     include/ctus/TusStatus.h
     include/ctus/cache/CacheRepository.h
     include/ctus/cache/ICacheManager.h
+    include/ctus/cache/PrivateStorage.h
     include/ctus/cache/TUSFile.h
     include/ctus/chunk/FileChunker.h
     include/ctus/chunk/IFileChunker.h
@@ -25,6 +26,7 @@ set(CTUS_HEADERS
 set(CTUS_SOURCES
     src/ctus/TusClient.cpp
     src/ctus/cache/CacheRepository.cpp
+    src/ctus/cache/PrivateStorage.cpp
     src/ctus/cache/TUSFile.cpp
     src/ctus/chunk/FileChunker.cpp
     src/ctus/chunk/TUSChunk.cpp
@@ -38,6 +40,7 @@ set(CTUS_SOURCES
 )
 
 set(CTUS_TEST_SOURCES
+    cache/PrivateStorageTest.cpp
     FileChunkerTest.cpp
     TusClientTest.cpp
     http/HttpClientTest.cpp

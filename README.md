@@ -125,6 +125,16 @@ The `FileChunker` class is responsible for splitting the file into smaller chunk
 ### **CacheRepository**
 The `CacheRepository` class manages the caching of files, helping you avoid re-uploading parts of a file that have already been successfully uploaded. It stores `TUSFile` objects in a cache file and provides methods to add, remove, and find files in the cache.
 
+The cache file and the temporary chunk files are stored in a private per-user directory, never in a shared temp folder. Directories are created with mode `0700` on POSIX, and a symbolic link or a directory owned by another user is refused.
+
+| Platform | Directory |
+|---|---|
+| Linux | `$XDG_CACHE_HOME/ctus/<appName>` or `~/.cache/ctus/<appName>` |
+| macOS | `~/Library/Caches/ctus/<appName>` |
+| Windows | `%LOCALAPPDATA%\ctus\<appName>` |
+
+Chunk files are deleted when the upload finishes, is cancelled, or the `TusClient` is destroyed. Characters other than `A-Z a-z 0-9 . _ -` in `appName` are replaced with `_`.
+
 #### Class Inheritance and Interfaces
 - **Inheritance**: Inherits from `Repository::IRepository<TUSFile>`.
 - **Interfaces Used**:

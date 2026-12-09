@@ -11,6 +11,7 @@
 #include <boost/uuid/string_generator.hpp>
 
 #include "cache/CacheRepository.h"
+#include "cache/PrivateStorage.h"
 
 #include <iostream>
 
@@ -20,11 +21,7 @@ using TUS::Cache::CacheRepository;
 using TUS::Cache::TUSFile;
 
 CacheRepository::CacheRepository(std::string appName, bool clear)
-    : m_appName(std::move(appName)), m_path(std::filesystem::temp_directory_path() / m_appName / ".cache.json") {
-    if (!std::filesystem::exists(m_path.parent_path())) {
-        std::filesystem::create_directories(m_path.parent_path());
-    }
-
+    : m_appName(std::move(appName)), m_path(PrivateStorage::appDirectory(m_appName) / ".cache.json") {
 }
 std::shared_ptr<CacheRepository> CacheRepository::create(std::string appName, bool clear) {
     auto repository = std::make_shared<CacheRepository>(std::move(appName), clear);
@@ -48,8 +45,9 @@ void CacheRepository::remove(std::shared_ptr<TUSFile> item) {
         return file->getIdentificationHash() == item->getIdentificationHash();
     });
     //remove folder from temp with item uuid
-    std::filesystem::remove_all(
-        std::filesystem::temp_directory_path() / m_appName / "files" / boost::uuids::to_string(item->getUuid()));
+    // Same directory used by FileChunker::getTemporaryDir()
+    std::error_code ec;
+    std::filesystem::remove_all(m_path.parent_path() / "files" / boost::uuids::to_string(item->getUuid()), ec);
     if (it != m_cache.end()) {
         m_cache.erase(it);
     }
@@ -164,15 +162,21 @@ bool CacheRepository::save() noexcept {
             j = json::array();
         }
 
-        std::ofstream file(m_path);
-
-        if (!file.is_open()) {
-            return false;
+        // Write to a temporary file and rename it, so a crash never leaves a truncated cache.
+        const std::filesystem::path tmpPath = m_path.string() + ".tmp";
+        {
+            std::ofstream file(tmpPath, std::ios::trunc);
+            if (!file.is_open()) {
+                return false;
+            }
+            file << j.dump();
+            file.close();
+            if (file.fail()) {
+                std::filesystem::remove(tmpPath);
+                return false;
+            }
         }
-
-        file << j.dump();
-
-        file.close();
+        std::filesystem::rename(tmpPath, m_path);
         return true;
     } catch (const std::exception &e) {
         std::cerr << "Error saving cache: " << e.what() << std::endl;
