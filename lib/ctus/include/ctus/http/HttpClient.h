@@ -62,6 +62,10 @@ namespace TUS::Http {
 
         bool isAuthenticated() override;
 
+        void setTlsVerification(bool verify) override;
+
+        void setCaInfo(const std::string &caBundlePath) override;
+
         static string convertHttpMethodToString(HttpMethod method);
 
         static int getHttpReturnCode(const std::string &header);
@@ -71,11 +75,20 @@ namespace TUS::Http {
 
         IHttpClient *sendRequest(HttpMethod method, const Request &request);
 
+        /**
+         * @brief Rejects requests that could inject headers or reach a non-HTTP protocol.
+         * @throws std::runtime_error if the URL, a header name or a header value is not valid.
+         */
+        static void validateRequest(const Request &request, const std::string &methodName);
+
         std::queue<RequestTask> m_requestsQueue;
         bool m_abort = false;
         std::mutex m_queueMutex; // Mutex to protect shared resources
         std::shared_ptr<TUS::Logging::ILogger> m_logger;
         std::string m_token = "";
+        bool m_verifyTls = true;
+        std::string m_caInfo;
+        bool m_plainHttpTokenWarningLogged = false;
 
         /**
          * @brief Callback function for the write data of the request

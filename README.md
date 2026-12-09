@@ -150,6 +150,17 @@ The `ILogger` interface allows you to implement custom logging. The default logg
 
 ---
 
+## Security
+
+- **TLS verification is enabled by default.** HTTPS connections verify the server certificate and host name against the system CA store.
+  - Server with a private CA: `client.setCaBundle("/path/to/ca.pem");`
+  - Local testing only: `client.setTlsVerification(false);` turns verification off. The upload and the bearer token are then exposed to man-in-the-middle attacks.
+- Only `http://` and `https://` URLs are accepted, also on redirects.
+- Header names and values (including the bearer token) are rejected if they contain CR, LF or other control characters. File names are sent Base64-encoded in `Upload-Metadata`, as the tus protocol requires.
+- A bearer token sent over plain `http://` is logged as a warning: use `https://` in production.
+
+---
+
 ## **Example**
 
 This example demonstrates how to upload a file using the **TusClient**

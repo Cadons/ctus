@@ -225,6 +225,19 @@ namespace TUS {
         bool isTokenSet() const;
 
         /**
+         * @brief Enable or disable TLS certificate and host name verification
+         * (enabled by default). Disabling it exposes the upload and the bearer
+         * token to man-in-the-middle attacks: use it only for local testing.
+         */
+        void setTlsVerification(bool verify) const;
+
+        /**
+         * @brief Use a custom CA bundle (PEM file) to verify the server
+         * certificate, for example for a server with a private CA.
+         */
+        void setCaBundle(const std::string &caBundlePath) const;
+
+        /**
          * @brief Handles the process that occurs after a successful file upload.
          * This function may include actions such as cleanup, reporting progress, or triggering post-upload workflows.
          * @ param header Details regarding the successful upload, such as the response header.

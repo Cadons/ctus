@@ -10,6 +10,7 @@ set(CTUS_HEADERS
     include/ctus/chunk/utility/ChunkUtility.h
     include/ctus/config.h
     include/ctus/exceptions/TUSException.h
+    include/ctus/http/HeaderUtility.h
     include/ctus/http/HttpClient.h
     include/ctus/http/IHttpClient.h
     include/ctus/http/Request.h
@@ -29,6 +30,7 @@ set(CTUS_SOURCES
     src/ctus/chunk/FileChunker.cpp
     src/ctus/chunk/TUSChunk.cpp
     src/ctus/chunk/utility/ChunkUtility.cpp
+    src/ctus/http/HeaderUtility.cpp
     src/ctus/http/HttpClient.cpp
     src/ctus/http/Request.cpp
     src/ctus/http/RequestTask.cpp
@@ -40,6 +42,7 @@ set(CTUS_SOURCES
 set(CTUS_TEST_SOURCES
     FileChunkerTest.cpp
     TusClientTest.cpp
+    http/HeaderUtilityTest.cpp
     http/HttpClientTest.cpp
     main.cpp
     repository/CacheRepositoryTest.cpp
