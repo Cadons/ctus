@@ -9,9 +9,6 @@
 #include <filesystem>
 #include "ctus.h"
 
-using std::string;
-using std::filesystem::path;
-
 namespace TUS::FileVerifier {
     /**
      * @brief The IFileVerifier class provides an interface for verifying files.
@@ -25,7 +22,7 @@ namespace TUS::FileVerifier {
          * @param path The path of the file.
          * @return The hash of the file.
          */
-        virtual string hash(const std::vector<uint8_t> &buffer) const = 0;
+        virtual std::string hash(const std::vector<uint8_t> &buffer) const = 0;
 
         /**
          * @brief Verifies the hash of a file using a byte buffer.
@@ -33,7 +30,7 @@ namespace TUS::FileVerifier {
          * @param hash The hash of the file.
          * @return True if the hash is valid, false otherwise.
          */
-        virtual bool verify(const std::vector<uint8_t> &buffer, const string &hash) const = 0;
+        virtual bool verify(const std::vector<uint8_t> &buffer, const std::string &hash) const = 0;
     };
 } // namespace Repository
 

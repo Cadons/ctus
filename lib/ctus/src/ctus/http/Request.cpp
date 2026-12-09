@@ -15,7 +15,7 @@ Request::Request() {
     this->url = "";
     this->body = "";
     this->method = HttpMethod::_GET;
-    this->headers = map<string, string>();
+    this->headers = map<std::string, std::string>();
     this->headers["Content-Type"] = "application/json";
     setOnSuccessCallback(defaultSuccessCallback());
     setOnErrorCallback(defaultErrorCallback());
@@ -23,37 +23,37 @@ Request::Request() {
 
 Request::Request(const Request &request)=default;
 
-Request::Request(string url) {
+Request::Request(std::string url) {
     this->url = std::move(url);
     this->body = "";
     this->method = HttpMethod::_GET;
-    this->headers = map<string, string>();
+    this->headers = map<std::string, std::string>();
     this->headers["Content-Type"] = "application/json";
     setOnSuccessCallback(defaultSuccessCallback());
     setOnErrorCallback(defaultErrorCallback());
 }
 
-Request::Request(string url, string body) {
+Request::Request(std::string url, std::string body) {
     this->url = std::move(url);
     this->body = std::move(body);
     this->method = HttpMethod::_POST;
-    this->headers = map<string, string>();
+    this->headers = map<std::string, std::string>();
     this->headers["Content-Type"] = "application/json";
     setOnSuccessCallback(defaultSuccessCallback());
     setOnErrorCallback(defaultErrorCallback());
 }
 
-Request::Request(string url, string body, HttpMethod method) {
+Request::Request(std::string url, std::string body, HttpMethod method) {
     this->url = std::move(url);
     this->body = std::move(body);
     this->method = method;
-    this->headers = map<string, string>();
+    this->headers = map<std::string, std::string>();
     this->headers["Content-Type"] = "application/json";
     setOnSuccessCallback(defaultSuccessCallback());
     setOnErrorCallback(defaultErrorCallback());
 }
 
-Request::Request(string url, string body, HttpMethod method, map<string, string> headers) {
+Request::Request(std::string url, std::string body, HttpMethod method, map<std::string, std::string> headers) {
     this->url = std::move(url);
     this->body = std::move(body);
     this->method = method;
@@ -65,7 +65,7 @@ Request::Request(string url, string body, HttpMethod method, map<string, string>
     setOnErrorCallback(defaultErrorCallback());
 }
 
-Request::Request(string url, string body, HttpMethod method, map<string, string> headers,
+Request::Request(std::string url, std::string body, HttpMethod method, map<std::string, std::string> headers,
                  SuccessCallback onSuccessCallback) {
     this->url = std::move(url);
     this->body = std::move(body);
@@ -78,7 +78,7 @@ Request::Request(string url, string body, HttpMethod method, map<string, string>
     setOnErrorCallback(defaultErrorCallback());
 }
 
-Request::Request(string url, string body, HttpMethod method, map<string, string> headers,
+Request::Request(std::string url, std::string body, HttpMethod method, map<std::string, std::string> headers,
                  SuccessCallback onSuccessCallback, ErrorCallback onErrorCallback) {
     this->url = std::move(url);
     this->body = std::move(body);
@@ -102,19 +102,19 @@ Request &Request::operator=(const Request &request) {
     return *this;
 }
 
-void Request::addHeader(const string &key, const string &value) {
+void Request::addHeader(const std::string &key, const std::string &value) {
     this->headers[key] = value;
 }
 
-void Request::autorizationHeader(const string &berearToken) {
+void Request::autorizationHeader(const std::string &berearToken) {
     this->headers["Authorization"] = "Bearer " + berearToken;
 }
 
-string Request::getUrl() const {
+std::string Request::getUrl() const {
     return this->url;
 }
 
-string Request::getBody() const {
+std::string Request::getBody() const {
     return this->body;
 }
 
@@ -122,7 +122,7 @@ HttpMethod Request::getMethod() const {
     return this->method;
 }
 
-map<string, string> Request::getHeaders() const {
+map<std::string, std::string> Request::getHeaders() const {
     return this->headers;
 }
 
@@ -143,7 +143,7 @@ Request::ErrorCallback Request::getOnErrorCallback() const {
 }
 
 Request::SuccessCallback Request::defaultSuccessCallback() {
-    return [](const string &header, const string &data) {
+    return [](const std::string &header, const std::string &data) {
         std::cout << header << std::endl;
         std::cout << data << std::endl;
         std::cout << "Successful callback not implemented" << std::endl;
@@ -151,7 +151,7 @@ Request::SuccessCallback Request::defaultSuccessCallback() {
 }
 
 Request::ErrorCallback Request::defaultErrorCallback() {
-    return [](const string &, const string &) {
+    return [](const std::string &, const std::string &) {
         std::cout << "Failed callback not implemented" << std::endl;
     };
 }

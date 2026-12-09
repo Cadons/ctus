@@ -16,9 +16,6 @@
 #include "ctus.h"
 
 
-using std::string;
-using std::filesystem::path;
-
 
 namespace TUS::Chunk {
     /**
@@ -30,12 +27,12 @@ namespace TUS::Chunk {
      */
     class EXPORT_CTUS FileChunker : public IFileChunker<TUSChunk>, public FileVerifier::IFileVerifier {
     private:
-        const string CHUNK_FILE_NAME_PREFIX = "_chunk_";
-        const string CHUNK_FILE_EXTENSION = ".bin";
-        const string m_appName;
-        const string m_uuid;
-        const path m_tempDir;
-        const path m_filePath;
+        const std::string CHUNK_FILE_NAME_PREFIX = "_chunk_";
+        const std::string CHUNK_FILE_EXTENSION = ".bin";
+        const std::string m_appName;
+        const std::string m_uuid;
+        const std::filesystem::path m_tempDir;
+        const std::filesystem::path m_filePath;
         int64_t m_chunkSize;
         std::vector<TUSChunk> m_chunks;
         int m_chunkNumber{};
@@ -44,7 +41,7 @@ namespace TUS::Chunk {
         void calculateChunkSize();
 
     public:
-        FileChunker(string appName, string uuid, path filepath, int chunkSize = 0,
+        FileChunker(std::string appName, std::string uuid, std::filesystem::path filepath, int chunkSize = 0,
                     std::unique_ptr<FileVerifier::IFileVerifier> verifier = nullptr);
 
         ~FileChunker() override = default;
@@ -53,9 +50,9 @@ namespace TUS::Chunk {
 
         bool removeChunkFiles() override;
 
-        [[nodiscard]] path getTemporaryDir() const override;
+        [[nodiscard]] std::filesystem::path getTemporaryDir() const override;
 
-        [[nodiscard]] string getChunkFilename(int chunkNumber) const override;
+        [[nodiscard]] std::string getChunkFilename(int chunkNumber) const override;
 
         int chunkFile() override;
 
@@ -63,15 +60,15 @@ namespace TUS::Chunk {
 
         [[nodiscard]] std::vector<TUSChunk> getChunks() const override;
 
-        [[nodiscard]] path getChunkFilePath(int chunkNumber) const override;
+        [[nodiscard]] std::filesystem::path getChunkFilePath(int chunkNumber) const override;
 
         [[nodiscard]] size_t getChunkSize() const override;
 
         [[nodiscard]] int getChunkNumber() const override;
 
-        [[nodiscard]] string hash(const std::vector<uint8_t> &buffer) const override;
+        [[nodiscard]] std::string hash(const std::vector<uint8_t> &buffer) const override;
 
-        [[nodiscard]] bool verify(const std::vector<uint8_t> &buffer, const string &hash) const override;
+        [[nodiscard]] bool verify(const std::vector<uint8_t> &buffer, const std::string &hash) const override;
     };
 } // namespace TUS::Chunk
 

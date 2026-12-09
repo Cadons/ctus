@@ -20,7 +20,7 @@ Md5Verifier::Md5Verifier()
 Md5Verifier::~Md5Verifier()
 = default;
 
-string Md5Verifier::hash(const std::vector<uint8_t> &buffer) const {
+std::string Md5Verifier::hash(const std::vector<uint8_t> &buffer) const {
     boost::uuids::detail::md5 hash;
     hash.process_bytes(buffer.data(), buffer.size());
     boost::uuids::detail::md5::digest_type digest;
@@ -33,6 +33,6 @@ string Md5Verifier::hash(const std::vector<uint8_t> &buffer) const {
     return result;
 }
 
-bool Md5Verifier::verify(const std::vector<uint8_t> &buffer, const string &hash) const {
+bool Md5Verifier::verify(const std::vector<uint8_t> &buffer, const std::string &hash) const {
     return this->hash(buffer) == hash;
 }

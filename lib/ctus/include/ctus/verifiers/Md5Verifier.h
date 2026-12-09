@@ -15,8 +15,8 @@ namespace TUS::FileVerifier{
         public:
             Md5Verifier();
             ~Md5Verifier() override;
-            [[nodiscard]] string hash(const std::vector<uint8_t> &buffer) const override;
-            [[nodiscard]] bool verify(const std::vector<uint8_t> &buffer, const string &hash) const override;
+            [[nodiscard]] std::string hash(const std::vector<uint8_t> &buffer) const override;
+            [[nodiscard]] bool verify(const std::vector<uint8_t> &buffer, const std::string &hash) const override;
         };
     } // namespace Verifiers
 
