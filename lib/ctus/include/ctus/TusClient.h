@@ -119,7 +119,7 @@ namespace TUS {
         std::unique_ptr<Repository::IRepository<Cache::TUSFile> > m_cacheManager;
         std::unique_ptr<Chunk::IFileChunker<Chunk::TUSChunk> > m_fileChunker;
         std::unique_ptr<Logging::ILogger> m_logger;
-        int m_retry; // Number of retries for the upload
+        int m_retry = 0; // Number of retries for the upload
 
         std::string m_appName;
 
