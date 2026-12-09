@@ -107,6 +107,36 @@ namespace TUS::Test::Http {
         EXPECT_THROW(m_httpClient->put(request), std::runtime_error);
     }
 
+    TEST_F(HttpClientParameterizedTest, RejectsHeaderInjection) {
+        Request request("http://localhost:3000/files", "", HttpMethod::_GET);
+        request.addHeader("X-Test", "value\r\nX-Injected: 1");
+        EXPECT_THROW(m_httpClient->get(request), std::runtime_error);
+
+        Request badName("http://localhost:3000/files", "", HttpMethod::_GET);
+        badName.addHeader("X-Test\r\nX-Injected", "1");
+        EXPECT_THROW(m_httpClient->get(badName), std::runtime_error);
+    }
+
+    TEST_F(HttpClientParameterizedTest, RejectsNonHttpProtocols) {
+        for (const std::string url: {"file:///etc/passwd", "ftp://localhost/", "gopher://localhost/", "localhost/files"}) {
+            Request request(url, "", HttpMethod::_GET);
+            EXPECT_THROW(m_httpClient->get(request), std::runtime_error) << url;
+        }
+    }
+
+    TEST_F(HttpClientParameterizedTest, RejectsTokenWithControlCharacters) {
+        EXPECT_THROW(m_httpClient->setAuthorization("token\r\nX-Injected: 1"), std::invalid_argument);
+        EXPECT_FALSE(m_httpClient->isAuthenticated());
+    }
+
+    TEST_F(HttpClientParameterizedTest, TlsVerificationEnabledByDefault) {
+        EXPECT_TRUE(m_httpClient->isTlsVerificationEnabled());
+        m_httpClient->setTlsVerification(false);
+        EXPECT_FALSE(m_httpClient->isTlsVerificationEnabled());
+        m_httpClient->setTlsVerification(true);
+        EXPECT_TRUE(m_httpClient->isTlsVerificationEnabled());
+    }
+
     TEST_F(HttpClientParameterizedTest, AbortAll) {
         Request request("http://localhost:3000/files", "", HttpMethod::_GET);
         Request request2("http://localhost:3000/files", "", HttpMethod::_GET);

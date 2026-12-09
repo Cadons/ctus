@@ -7,6 +7,7 @@
  */
 #include "ctus.h"
 #include <list>
+#include <string>
 using std::list;
 using std::string;
 
@@ -88,6 +89,28 @@ namespace TUS::Http {
          * @brief return if token is set
          */
         virtual bool isAuthenticated() =0;
+
+        /**
+         * @brief Enable or disable TLS certificate and host name verification.
+         * Verification is enabled by default. Disabling it makes the connection
+         * vulnerable to man-in-the-middle attacks: only do it for local testing.
+         */
+        virtual void setTlsVerification([[maybe_unused]] bool verify) {
+        }
+
+        /**
+         * @brief Returns true if TLS certificates are verified.
+         */
+        [[nodiscard]] virtual bool isTlsVerificationEnabled() const {
+            return true;
+        }
+
+        /**
+         * @brief Use a custom CA bundle (PEM file) to verify the server certificate.
+         * An empty path uses the system default CA store.
+         */
+        virtual void setCaInfo([[maybe_unused]] const std::string &caBundlePath) {
+        }
     };
 }
 

@@ -6,9 +6,12 @@
 
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include "http/HttpClient.h"
+#include "http/HeaderUtility.h"
 #include "http/Request.h"
 
+using TUS::Http::HeaderUtility;
 using TUS::Http::HttpClient;
 using TUS::Http::HttpMethod;
 using TUS::Http::IHttpClient;
@@ -72,17 +75,20 @@ void HttpClient::setupCURLRequest(CURL *curl, HttpMethod method,
                                   const Request &request) const {
     string methodStr = convertHttpMethodToString(method);
     Progress progress{};
-    if (request.getUrl().find("https://") == 0) {
-        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
-        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+    // TLS: verify the server certificate and host name unless the caller explicitly opted out.
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, m_verifyTls ? 1L : 0L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, m_verifyTls ? 2L : 0L);
+    if (!m_caInfo.empty()) {
+        curl_easy_setopt(curl, CURLOPT_CAINFO, m_caInfo.c_str());
     }
-    list<string> badURLChars = {"<", ">", "#", "%", "{", "}", "|", "\\", "^", "~", "[", "]", "`"};
-    for (auto const &badChar: badURLChars) {
-        if (request.getUrl().back() == badChar[0]) {
-            std::string requestSummury = request.getUrl() + " " + methodStr;
-            throw std::runtime_error("Bad character (" + badChar + ")in URL\n" + requestSummury);
-        }
-    }
+    // Only allow HTTP(S), also on redirects, so a URL can never reach file://, ftp://, gopher://, ...
+#if LIBCURL_VERSION_NUM >= 0x075500 // 7.85.0
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http,https");
+    curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "http,https");
+#else
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+    curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+#endif
     curl_easy_setopt(curl, CURLOPT_URL, request.getUrl().c_str());
     curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, methodStr.c_str());
     curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &progress);
@@ -104,7 +110,38 @@ void HttpClient::setupCURLRequest(CURL *curl, HttpMethod method,
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 }
 
+void HttpClient::validateRequest(const Request &request, const std::string &methodName) {
+    const std::string url = request.getUrl();
+    if (!HeaderUtility::isAllowedUrl(url)) {
+        throw std::runtime_error("Invalid URL for " + methodName +
+                                 " request: only http:// and https:// URLs without control characters are allowed");
+    }
+    const list<string> badURLChars = {"<", ">", "#", "%", "{", "}", "|", "\\", "^", "~", "[", "]", "`"};
+    for (auto const &badChar: badURLChars) {
+        if (url.back() == badChar[0]) {
+            throw std::runtime_error("Bad character (" + badChar + ")in URL\n" + url + " " + methodName);
+        }
+    }
+    for (auto const &[name, value]: request.getHeaders()) {
+        if (!HeaderUtility::isValidHeaderName(name)) {
+            throw std::runtime_error("Invalid HTTP header name in " + methodName + " request");
+        }
+        if (!HeaderUtility::isValidHeaderValue(value)) {
+            throw std::runtime_error("Invalid HTTP header value for '" + name + "' in " + methodName +
+                                     " request: control characters are not allowed");
+        }
+    }
+}
+
 IHttpClient *HttpClient::sendRequest(HttpMethod method, const Request &request) {
+    // Validate before allocating the curl handle, so a rejected request leaks nothing.
+    validateRequest(request, convertHttpMethodToString(method));
+    if (!m_token.empty() && HeaderUtility::isPlainHttpUrl(request.getUrl()) && !m_plainHttpTokenWarningLogged) {
+        m_plainHttpTokenWarningLogged = true;
+        if (m_logger != nullptr) {
+            m_logger->warning("The bearer token is sent over plain HTTP and can be read on the network: use https://");
+        }
+    }
     if (CURL *curl = curl_easy_init(); curl != nullptr) {
         setupCURLRequest(curl, method, request);
         curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeDataCallback);
@@ -269,7 +306,26 @@ IHttpClient *HttpClient::execute() {
 }
 
 void TUS::Http::HttpClient::setAuthorization(const std::string &token) {
+    if (!HeaderUtility::isValidHeaderValue(token)) {
+        throw std::invalid_argument("Invalid bearer token: control characters are not allowed");
+    }
     m_token = token;
+}
+
+void TUS::Http::HttpClient::setTlsVerification(bool verify) {
+    m_verifyTls = verify;
+    if (!verify && m_logger != nullptr) {
+        m_logger->warning("TLS certificate verification is disabled: the connection is not protected "
+            "against man-in-the-middle attacks");
+    }
+}
+
+bool TUS::Http::HttpClient::isTlsVerificationEnabled() const {
+    return m_verifyTls;
+}
+
+void TUS::Http::HttpClient::setCaInfo(const std::string &caBundlePath) {
+    m_caInfo = caBundlePath;
 }
 
 bool TUS::Http::HttpClient::isAuthenticated() {

@@ -50,6 +50,30 @@ namespace TUS {
         class IHttpClient;
     } // namespace Http
 
+    /**
+     * @brief Connection options for TusClient.
+     */
+    struct EXPORT_CTUS TusClientOptions {
+        /**
+         * @brief If true, the server TLS certificate and host name are NOT verified.
+         * Default false (certificates are verified). Set it to true only for local
+         * testing (for example a self-signed certificate): the upload and the bearer
+         * token are then exposed to man-in-the-middle attacks.
+         */
+        bool skipTlsVerification = false;
+
+        /**
+         * @brief Optional CA bundle (PEM file) used to verify the server certificate,
+         * for example for a server with a private CA. Empty: system CA store.
+         */
+        std::string caBundlePath;
+
+        /**
+         * @brief Log level of the client.
+         */
+        Logging::LogLevel logLevel = Logging::LogLevel::_NONE_;
+    };
+
     /*
      * @brief The ITusClient class represents an interface for a client for
      * uploading files using the TUS protocol.
@@ -149,6 +173,12 @@ namespace TUS {
 
         TusClient(string appName, string url, path filePath, Logging::LogLevel logLevel = Logging::LogLevel::_NONE_);
 
+        /**
+         * @brief Creates a client with explicit connection options
+         * (for example TusClientOptions::skipTlsVerification).
+         */
+        TusClient(string appName, string url, path filePath, const TusClientOptions &options);
+
         ~TusClient() override;
 
         /**
@@ -223,6 +253,24 @@ namespace TUS {
          * if token is set
          */
         bool isTokenSet() const;
+
+        /**
+         * @brief Enable or disable TLS certificate and host name verification
+         * (enabled by default). Disabling it exposes the upload and the bearer
+         * token to man-in-the-middle attacks: use it only for local testing.
+         */
+        void setTlsVerification(bool verify) const;
+
+        /**
+         * @brief Returns true if TLS certificates are verified (the default).
+         */
+        [[nodiscard]] bool isTlsVerificationEnabled() const;
+
+        /**
+         * @brief Use a custom CA bundle (PEM file) to verify the server
+         * certificate, for example for a server with a private CA.
+         */
+        void setCaBundle(const std::string &caBundlePath) const;
 
         /**
          * @brief Handles the process that occurs after a successful file upload.

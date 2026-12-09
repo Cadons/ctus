@@ -191,6 +191,19 @@ namespace TUS::Test {
         EXPECT_EQ(client.status(), TUS::TusStatus::FINISHED);
     }
 
+    TEST_F(TusClientTest, tlsVerificationOptions) {
+        TUS::TusClient defaultClient("testapp", URL, generateSimpleFile());
+        EXPECT_TRUE(defaultClient.isTlsVerificationEnabled());
+
+        TUS::TusClientOptions options;
+        options.skipTlsVerification = true;
+        TUS::TusClient insecureClient("testapp", URL, generateSimpleFile(), options);
+        EXPECT_FALSE(insecureClient.isTlsVerificationEnabled());
+
+        insecureClient.setTlsVerification(true);
+        EXPECT_TRUE(insecureClient.isTlsVerificationEnabled());
+    }
+
     TEST_F(TusClientTest, sanitizeUrl) {
         TUS::TusClient client("testapp", "http://test.com", generateSimpleFile());
         EXPECT_EQ(client.getUrl(), "http://test.com/");

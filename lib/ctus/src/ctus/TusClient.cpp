@@ -18,6 +18,7 @@
 #include "chunk/FileChunker.h"
 #include "chunk/TUSChunk.h"
 #include "http/HttpClient.h"
+#include "http/HeaderUtility.h"
 #include "logging/GLoggingService.h"
 #include "exceptions/TUSException.h"
 using boost::uuids::random_generator;
@@ -62,6 +63,15 @@ TusClient::TusClient(std::string appName, std::string url, path filePath,
       m_logger(std::make_unique<TUS::Logging::GLoggingService>(logLevel)),
       m_appName(std::move(appName)) {
     initialize(0);
+}
+
+TusClient::TusClient(std::string appName, std::string url, path filePath,
+                     const TusClientOptions &options)
+    : TusClient(std::move(appName), std::move(url), std::move(filePath), options.logLevel) {
+    m_httpClient->setTlsVerification(!options.skipTlsVerification);
+    if (!options.caBundlePath.empty()) {
+        m_httpClient->setCaInfo(options.caBundlePath);
+    }
 }
 
 TusClient::~TusClient() {
@@ -139,12 +149,13 @@ bool TusClient::upload() {
     headers["Tus-Resumable"] = TUS_PROTOCOL_VERSION;
     headers["Content-Type"] =
             "application/octet-stream"; // Set the appropriate content type
-    headers["Content-Disposition"] =
-            "attachment; filename=\"" + getFilePath().filename().string() + "\"";
     headers["Content-Length"] = "0";
     headers["Upload-Length"] = std::to_string(size);
+    // tus 1.0: metadata values MUST be Base64 encoded. This also keeps a file name
+    // with spaces, quotes or CR/LF from breaking (or injecting) HTTP headers.
+    const std::u8string fileNameUtf8 = getFilePath().filename().u8string();
     headers["Upload-Metadata"] =
-            "filename " + getFilePath().filename().string();
+            "filename " + Http::HeaderUtility::base64Encode(std::string(fileNameUtf8.begin(), fileNameUtf8.end()));
     OnSuccessCallback onPostSuccess = [this](const std::string &header,
                                              [[maybe_unused]] const std::string &data) {
         m_tusLocation = extractHeaderValue(header, "Location");
@@ -446,6 +457,18 @@ void TUS::TusClient::setBearerToken(const std::string &token) const {
 
 bool TUS::TusClient::isTokenSet() const {
     return m_httpClient->isAuthenticated();
+}
+
+void TUS::TusClient::setTlsVerification(bool verify) const {
+    m_httpClient->setTlsVerification(verify);
+}
+
+bool TUS::TusClient::isTlsVerificationEnabled() const {
+    return m_httpClient->isTlsVerificationEnabled();
+}
+
+void TUS::TusClient::setCaBundle(const std::string &caBundlePath) const {
+    m_httpClient->setCaInfo(caBundlePath);
 }
 
 void TusClient::setRequestTimeout(std::chrono::milliseconds ms) {
