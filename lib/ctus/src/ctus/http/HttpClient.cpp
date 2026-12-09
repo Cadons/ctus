@@ -251,7 +251,9 @@ IHttpClient *HttpClient::execute() {
             } else {
                 int returnCode = getHttpReturnCode(responseHeader);
                 if (returnCode >= 400) {
-                    std::cerr << "Http Error: " << returnCode << std::endl;
+                    if (m_logger != nullptr) {
+                        m_logger->error("HTTP error: " + std::to_string(returnCode));
+                    }
                     m_requestsQueue.front().getOnErrorCallback()(responseHeader, buffer);
                 } else {
                     // Success: invoke the success callback

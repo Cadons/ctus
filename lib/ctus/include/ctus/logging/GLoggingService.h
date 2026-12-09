@@ -28,7 +28,9 @@ class EXPORT_CTUS GLoggingService : public ILogger {
 
   private:
     LogLevel m_level=LogLevel::_INFO_;
-  static inline bool isInitialized = false;
+  // True only if this library called google::InitGoogleLogging(): glog is then also shut
+  // down by the library. If the host application initialized glog, it is left untouched.
+  static inline bool ownsGlogInitialization = false;
 
   static inline  std::atomic instanceCount{0};
   static inline  std::mutex initMutex;

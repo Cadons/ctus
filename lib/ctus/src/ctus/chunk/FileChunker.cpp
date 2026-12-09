@@ -120,7 +120,7 @@ int FileChunker::chunkFile() {
         std::ofstream outputFile(outputFilePath, std::ios::binary); // Open output file in binary mode
 
         if (!outputFile) {
-            std::cerr << "Error: Unable to create output file " << outputFilePath << std::endl;
+            // Reported through the return value (TusClient logs it).
             return -1;
         }
 
