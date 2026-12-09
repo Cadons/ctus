@@ -26,6 +26,55 @@ using TUS::TusStatus;
 using TUS::Logging::GLoggingService;
 using TUS::Logging::LogLevel;
 
+namespace {
+std::string extractHeaderValue(const std::string &header,
+                               const std::string &key) {
+    const auto toLower = [](const std::string &s) {
+        std::string result = s;
+        std::ranges::transform(result, result.begin(),
+                               [](unsigned char c) { return std::tolower(c); });
+        return result;
+    };
+
+    std::string keyLower = toLower(key);
+    size_t pos = 0;
+
+    while (pos < header.size()) {
+        size_t lineEnd = header.find("\r\n", pos);
+        if (lineEnd == std::string::npos)
+            lineEnd = header.size();
+
+
+        if (const size_t colonPos = header.find(':', pos); colonPos != std::string::npos && colonPos < lineEnd) {
+            std::string lineKey = header.substr(pos, colonPos - pos);
+            std::string lineValue = header.substr(colonPos + 1, lineEnd - colonPos - 1);
+
+            // Trim spaces helper
+            auto trim = [](std::string &str) {
+                const char *whitespace = " \t";
+                size_t start = str.find_first_not_of(whitespace);
+                size_t end = str.find_last_not_of(whitespace);
+                if (start == std::string::npos) {
+                    str.clear();
+                    return;
+                }
+                str = str.substr(start, end - start + 1);
+            };
+
+            trim(lineKey);
+            trim(lineValue);
+
+            if (toLower(lineKey) == keyLower)
+                return lineValue;
+        }
+
+        pos = lineEnd + 2;
+    }
+
+    return "";
+}
+}
+
 void TusClient::initialize(int chunkSize) {
     sanitizeUrl();
     createTusFile();
@@ -76,54 +125,6 @@ void TusClient::createTusFile() {
                                                       m_appName, m_uuid);
 }
 
-namespace {
-std::string extractHeaderValue(const std::string &header,
-                               const std::string &key) {
-    const auto toLower = [](const std::string &s) {
-        std::string result = s;
-        std::ranges::transform(result, result.begin(),
-                               [](unsigned char c) { return std::tolower(c); });
-        return result;
-    };
-
-    std::string keyLower = toLower(key);
-    size_t pos = 0;
-
-    while (pos < header.size()) {
-        size_t lineEnd = header.find("\r\n", pos);
-        if (lineEnd == std::string::npos)
-            lineEnd = header.size();
-
-
-        if (const size_t colonPos = header.find(':', pos); colonPos != std::string::npos && colonPos < lineEnd) {
-            std::string lineKey = header.substr(pos, colonPos - pos);
-            std::string lineValue = header.substr(colonPos + 1, lineEnd - colonPos - 1);
-
-            // Trim spaces helper
-            auto trim = [](std::string &str) {
-                const char *whitespace = " \t";
-                size_t start = str.find_first_not_of(whitespace);
-                size_t end = str.find_last_not_of(whitespace);
-                if (start == std::string::npos) {
-                    str.clear();
-                    return;
-                }
-                str = str.substr(start, end - start + 1);
-            };
-
-            trim(lineKey);
-            trim(lineValue);
-
-            if (toLower(lineKey) == keyLower)
-                return lineValue;
-        }
-
-        pos = lineEnd + 2;
-    }
-
-    return "";
-}
-}
 
 bool TusClient::upload() {
     if (m_tusFile == nullptr) {
