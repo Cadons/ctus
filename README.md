@@ -1,9 +1,9 @@
 # TusClient: C++ Implementation
 ![](doc/tus-logo.png)
 
-[![libtusclient CI Linux](https://github.com/Cadons/libtusclient/actions/workflows/linux-workflow.yml/badge.svg)](https://github.com/Cadons/libtusclient/actions/workflows/linux-workflow.yml)
-[![libtusclient CI MacOS](https://github.com/Cadons/libtusclient/actions/workflows/mac-workflow.yml/badge.svg)](https://github.com/Cadons/libtusclient/actions/workflows/mac-workflow.yml)
-[![libtusclient CI Windows](https://github.com/Cadons/libtusclient/actions/workflows/windows-workflow.yml/badge.svg)](https://github.com/Cadons/libtusclient/actions/workflows/windows-workflow.yml)
+[![ctus CI Linux](https://github.com/Cadons/ctus/actions/workflows/linux-workflow.yml/badge.svg)](https://github.com/Cadons/ctus/actions/workflows/linux-workflow.yml)
+[![ctus CI MacOS](https://github.com/Cadons/ctus/actions/workflows/mac-workflow.yml/badge.svg)](https://github.com/Cadons/ctus/actions/workflows/mac-workflow.yml)
+[![ctus CI Windows](https://github.com/Cadons/ctus/actions/workflows/windows-workflow.yml/badge.svg)](https://github.com/Cadons/ctus/actions/workflows/windows-workflow.yml)
 
 ## Overview
 Tus is an open-source protocol designed for resumable uploads, distributed under the MIT license. This C++ implementation of the Tus client allows you to perform resumable file uploads to a compatible server using HTTP requests.
@@ -16,6 +16,12 @@ The client supports various features to ensure a smooth upload process, includin
 - **Automatic File Chunking**: The `FileChunker` class automatically divides large files into smaller chunks for resumable uploads.
 - **Progression Getter**: Tracks and retrieves upload progress.
 - **Asynchronous Behavior**: Enables non-blocking, asynchronous uploads for efficient handling of large files.
+
+## Current limitations
+
+- HTTP/2 is not currently supported; uploads use HTTP/1.1. HTTP/2 response status codes are not handled correctly yet. See [issue #65](https://github.com/Cadons/ctus/issues/65).
+- Files are limited to 2 GB.
+- Upload resume state is not preserved across process restarts.
 
 ## Installation
 
@@ -31,8 +37,8 @@ Before you begin, ensure that the following tools are installed on your system:
 ### Steps to Install
 1.	Clone the repository:
 ```
-git clone https://github.com/Cadons/libtusclient.git
-cd libtusclient
+git clone https://github.com/Cadons/ctus.git
+cd ctus
 ```
 
 2.	Initialize Vcpkg and install dependencies:
@@ -70,10 +76,10 @@ After completing these steps, you should have the TusClient library built and re
 Open-Source Collaboration
 
 We welcome contributions to this open-source project! If you’d like to contribute, please follow these steps:
-1.	Fork the repository on GitHub: https://github.com/Cadons/libtusclient
+1.	Fork the repository on GitHub: https://github.com/Cadons/ctus
 2.	Clone your fork locally:
 ```
-git clone https://github.com/Cadons/libtusclient.git
+git clone https://github.com/Cadons/ctus.git
 ```
 
 3.	Create a new branch for your feature or bugfix:
@@ -140,10 +146,10 @@ The `Verifiers` classes are used to verify the integrity of uploaded files using
         - `IFileVerifier` for verifying file integrity.
 
 ### **Loggers**
-The `ILogger` interface allows you to implement custom logging. The default logger is built using EasyLogger, but you can replace it with your own implementation to suit your needs. The `EasyLoggingService` class provides methods to log messages at different levels such as debug, info, warning, error, and critical.
+The `ILogger` interface allows you to implement custom logging. The default logger is built with glog through `GLoggingService`, but you can replace it with your own implementation to suit your needs. `GLoggingService` provides methods to log messages at different levels such as debug, info, warning, error, and critical.
 
 #### Class Inheritance and Interfaces
-- **EasyLoggingService**
+- **GLoggingService**
     - **Inheritance**: Inherits from `ILogger`.
     - **Interfaces Used**:
         - `ILogger` for logging.
@@ -157,7 +163,7 @@ This example demonstrates how to upload a file using the **TusClient**
 ```cpp
 #include <iostream>
 #include <filesystem>
-#include <tusclient/TusClient.h>
+#include <ctus/TusClient.h>
 #include <fstream>
 
 // Function to generate a test file (example)
@@ -202,4 +208,12 @@ int main() {
 We encourage you to submit improvements, bug fixes, or new features via pull requests. If you have a bug report or feature request, feel free to open an issue on the repository page.
   
 ---
-This library is distributed under [MIT License](LICENSE) 
+This library is distributed under [MIT License](LICENSE)
+
+## Current Limitations
+- HTTP/2 support is limited; uploads use HTTP/1.1 and HTTP/2 response status handling is tracked in [issue #65](https://github.com/Cadons/ctus/issues/65).
+- Files are limited to 2 GB.
+- Resume state is not preserved across process restarts.
+
+## Discussion
+Questions and suggestions are welcome in [GitHub Discussions](https://github.com/Cadons/ctus/discussions), including the [Welcome to ctus Discussions! post](https://github.com/Cadons/ctus/discussions/8).
