@@ -12,6 +12,7 @@
 #include "chunk/FileChunker.h"
 #include "chunk/TUSChunk.h"
 #include "chunk/utility/ChunkUtility.h"
+#include "cache/PrivateStorage.h"
 #include "verifiers/Md5Verifier.h"
 #include <fmt/format.h>
 
@@ -42,7 +43,8 @@ void FileChunker::calculateChunkSize() {
 FileChunker::FileChunker(std::string appName, std::string uuid, std::filesystem::path filepath, int chunkSize,
                          std::unique_ptr<FileVerifier::IFileVerifier> verifier)
     : CHUNK_FILE_NAME_PREFIX("_chunk_"), CHUNK_FILE_EXTENSION(".bin"), m_appName(std::move(appName)),
-      m_uuid(std::move(uuid)), m_tempDir(std::filesystem::temp_directory_path() / "TUS"),
+      m_uuid(Cache::PrivateStorage::sanitizePathComponent(uuid)),
+      m_tempDir(Cache::PrivateStorage::appDirectory(m_appName)),
       m_filePath(std::move(filepath)) {
     if (chunkSize > 0) {
         m_chunkSize = chunkSize;
@@ -58,7 +60,8 @@ FileChunker::FileChunker(std::string appName, std::string uuid, std::filesystem:
 }
 
 std::filesystem::path FileChunker::getTemporaryDir() const {
-    std::filesystem::path filesTempDir = m_tempDir / m_appName / "files" / m_uuid;
+    // m_tempDir is the private per-user directory of the app (see PrivateStorage)
+    std::filesystem::path filesTempDir = m_tempDir / "files" / m_uuid;
 
     if (!std::filesystem::exists(filesTempDir)) {
         std::filesystem::create_directories(filesTempDir);
