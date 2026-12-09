@@ -129,6 +129,14 @@ namespace TUS::Test::Http {
         EXPECT_FALSE(m_httpClient->isAuthenticated());
     }
 
+    TEST_F(HttpClientParameterizedTest, TlsVerificationEnabledByDefault) {
+        EXPECT_TRUE(m_httpClient->isTlsVerificationEnabled());
+        m_httpClient->setTlsVerification(false);
+        EXPECT_FALSE(m_httpClient->isTlsVerificationEnabled());
+        m_httpClient->setTlsVerification(true);
+        EXPECT_TRUE(m_httpClient->isTlsVerificationEnabled());
+    }
+
     TEST_F(HttpClientParameterizedTest, AbortAll) {
         Request request("http://localhost:3000/files", "", HttpMethod::_GET);
         Request request2("http://localhost:3000/files", "", HttpMethod::_GET);

@@ -65,6 +65,15 @@ TusClient::TusClient(std::string appName, std::string url, path filePath,
     initialize(0);
 }
 
+TusClient::TusClient(std::string appName, std::string url, path filePath,
+                     const TusClientOptions &options)
+    : TusClient(std::move(appName), std::move(url), std::move(filePath), options.logLevel) {
+    m_httpClient->setTlsVerification(!options.skipTlsVerification);
+    if (!options.caBundlePath.empty()) {
+        m_httpClient->setCaInfo(options.caBundlePath);
+    }
+}
+
 TusClient::~TusClient() {
     m_httpClient->abortAll();
 }
@@ -452,6 +461,10 @@ bool TUS::TusClient::isTokenSet() const {
 
 void TUS::TusClient::setTlsVerification(bool verify) const {
     m_httpClient->setTlsVerification(verify);
+}
+
+bool TUS::TusClient::isTlsVerificationEnabled() const {
+    return m_httpClient->isTlsVerificationEnabled();
 }
 
 void TUS::TusClient::setCaBundle(const std::string &caBundlePath) const {

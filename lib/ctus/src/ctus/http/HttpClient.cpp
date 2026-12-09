@@ -320,6 +320,10 @@ void TUS::Http::HttpClient::setTlsVerification(bool verify) {
     }
 }
 
+bool TUS::Http::HttpClient::isTlsVerificationEnabled() const {
+    return m_verifyTls;
+}
+
 void TUS::Http::HttpClient::setCaInfo(const std::string &caBundlePath) {
     m_caInfo = caBundlePath;
 }

@@ -64,6 +64,8 @@ namespace TUS::Http {
 
         void setTlsVerification(bool verify) override;
 
+        [[nodiscard]] bool isTlsVerificationEnabled() const override;
+
         void setCaInfo(const std::string &caBundlePath) override;
 
         static string convertHttpMethodToString(HttpMethod method);

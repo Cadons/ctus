@@ -99,6 +99,13 @@ namespace TUS::Http {
         }
 
         /**
+         * @brief Returns true if TLS certificates are verified.
+         */
+        [[nodiscard]] virtual bool isTlsVerificationEnabled() const {
+            return true;
+        }
+
+        /**
          * @brief Use a custom CA bundle (PEM file) to verify the server certificate.
          * An empty path uses the system default CA store.
          */
