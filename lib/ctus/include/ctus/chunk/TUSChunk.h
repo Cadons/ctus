@@ -25,9 +25,9 @@ namespace TUS::Chunk {
          * @brief Construct a TUSChunk object.
          *
          * @param data The data of the chunk.
-         * @param offset The offset of the chunk in the file.
+         * @param chunkSize The size of the chunk in bytes.
          */
-        TUSChunk(std::vector<uint8_t> data, size_t offset);
+        TUSChunk(std::vector<uint8_t> data, size_t chunkSize);
 
         /**
          * @brief Get the data of the chunk.
@@ -37,9 +37,9 @@ namespace TUS::Chunk {
         [[nodiscard]] std::vector<uint8_t> getData() const;
 
         /**
-         * @brief Get the offset of the chunk in the file.
+         * @brief Get the size of the chunk.
          *
-         * @return The offset of the chunk in the file.
+         * @return The size of the chunk in bytes.
          */
         [[nodiscard]] size_t getChunkSize() const;
 

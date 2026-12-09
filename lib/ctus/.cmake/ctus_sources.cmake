@@ -40,7 +40,9 @@ set(CTUS_SOURCES
 set(CTUS_TEST_SOURCES
     FileChunkerTest.cpp
     TusClientTest.cpp
+    chunk/TUSChunkTest.cpp
     http/HttpClientTest.cpp
+    logging/GLoggingServiceTest.cpp
     main.cpp
     repository/CacheRepositoryTest.cpp
     verifiers/FileVerifiersTest.cpp

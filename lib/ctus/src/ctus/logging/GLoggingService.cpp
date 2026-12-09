@@ -1,5 +1,34 @@
 #include "logging/GLoggingService.h"
 namespace TUS::Logging {
+    namespace {
+        /**
+         * @brief Maps a LogLevel onto a scale where a bigger number is more severe.
+         *
+         * The numeric values of LogLevel are not ordered by severity (for example
+         * _INFO_ = 3 is bigger than _CRITICAL_ = 2), so they must not be compared
+         * directly. _NONE_ is above every real severity, so nothing passes it.
+         */
+        int severity(LogLevel level) {
+            switch (level) {
+                case LogLevel::_DEBUG_:    return 0;
+                case LogLevel::_INFO_:     return 1;
+                case LogLevel::_WARNING_:  return 2;
+                case LogLevel::_ERROR_:    return 3;
+                case LogLevel::_CRITICAL_: return 4;
+                case LogLevel::_NONE_:     return 5;
+            }
+            return 5;
+        }
+
+        /**
+         * @brief Tells whether a message of level @p messageLevel must be printed
+         * when the logger is configured with @p configuredLevel.
+         */
+        bool isEnabled(LogLevel configuredLevel, LogLevel messageLevel) {
+            return severity(messageLevel) >= severity(configuredLevel);
+        }
+    } // namespace
+
     GLoggingService::GLoggingService(LogLevel level) {
         std::scoped_lock<std::mutex> lock(initMutex);
         if (!isInitialized) {
@@ -51,31 +80,31 @@ namespace TUS::Logging {
     }
 
     void GLoggingService::debug(const std::string &message) {
-        if (m_level == LogLevel::_DEBUG_) {
+        if (isEnabled(m_level, LogLevel::_DEBUG_)) {
             log(message, LogLevel::_DEBUG_);
         }
     }
 
     void GLoggingService::info(const std::string &message) {
-        if (m_level <= LogLevel::_INFO_ || m_level == LogLevel::_DEBUG_) {
+        if (isEnabled(m_level, LogLevel::_INFO_)) {
             log(message, LogLevel::_INFO_);
         }
     }
 
     void GLoggingService::warning(const std::string &message) {
-        if (m_level <= LogLevel::_WARNING_ || m_level == LogLevel::_DEBUG_) {
+        if (isEnabled(m_level, LogLevel::_WARNING_)) {
             log(message, LogLevel::_WARNING_);
         }
     }
 
     void GLoggingService::error(const std::string &message) {
-        if (m_level <= LogLevel::_ERROR_ || m_level == LogLevel::_DEBUG_) {
+        if (isEnabled(m_level, LogLevel::_ERROR_)) {
             log(message, LogLevel::_ERROR_);
         }
     }
 
     void GLoggingService::critical(const std::string &message) {
-        if (m_level <= LogLevel::_CRITICAL_ || m_level == LogLevel::_DEBUG_) {
+        if (isEnabled(m_level, LogLevel::_CRITICAL_)) {
             log(message, LogLevel::_CRITICAL_);
         }
     }

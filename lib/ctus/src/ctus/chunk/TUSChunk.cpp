@@ -10,8 +10,8 @@
 
 using TUS::Chunk::TUSChunk;
 
-TUSChunk::TUSChunk(std::vector<uint8_t> data, size_t offset)
-    : m_data(std::move(data)), m_chunkSize(offset) {
+TUSChunk::TUSChunk(std::vector<uint8_t> data, size_t chunkSize)
+    : m_data(std::move(data)), m_chunkSize(chunkSize) {
 }
 
 std::vector<uint8_t> TUSChunk::getData() const {
