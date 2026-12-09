@@ -2,10 +2,12 @@
 namespace TUS::Logging {
     GLoggingService::GLoggingService(LogLevel level) {
         std::scoped_lock<std::mutex> lock(initMutex);
-        if (!isInitialized) {
-            google::InitGoogleLogging("libtusclient");
+        // Calling InitGoogleLogging() twice aborts the process: never do it if the host
+        // application (or another library) already initialized glog.
+        if (!ownsGlogInitialization && !google::IsGoogleLoggingInitialized()) {
+            google::InitGoogleLogging("ctus");
             FLAGS_logtostderr = true; // Log to stderr by default
-            isInitialized = true;
+            ownsGlogInitialization = true;
         }
         instanceCount++;
         GLoggingService::init(level);
@@ -13,9 +15,9 @@ namespace TUS::Logging {
 
     GLoggingService::~GLoggingService() {
         std::scoped_lock<std::mutex> lock(initMutex);
-        if (--instanceCount == 0 && isInitialized) {
+        if (--instanceCount == 0 && ownsGlogInitialization) {
             google::ShutdownGoogleLogging();
-            isInitialized = false;
+            ownsGlogInitialization = false;
         }
     }
 
@@ -35,7 +37,9 @@ namespace TUS::Logging {
                 LOG(ERROR) << message;
                 break;
             case _CRITICAL_:
-                LOG(FATAL) << message; // FATAL will terminate the program
+                // Never LOG(FATAL): it aborts the host application.
+                LOG(ERROR) << "[CRITICAL] " << message;
+                break;
 
             default:
                 break;

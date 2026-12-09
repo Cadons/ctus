@@ -4,8 +4,6 @@
  * See the LICENSE file in the project root for more information.
  */
 
-#include <iostream>
-
 #include "http/Request.h"
 using TUS::Http::HttpMethod;
 using TUS::Http::Request;
@@ -143,15 +141,12 @@ Request::ErrorCallback Request::getOnErrorCallback() const {
 }
 
 Request::SuccessCallback Request::defaultSuccessCallback() {
-    return [](const string &header, const string &data) {
-        std::cout << header << std::endl;
-        std::cout << data << std::endl;
-        std::cout << "Successful callback not implemented" << std::endl;
+    // No-op: a library must not print response headers or bodies to stdout.
+    return [](const string &, const string &) {
     };
 }
 
 Request::ErrorCallback Request::defaultErrorCallback() {
     return [](const string &, const string &) {
-        std::cout << "Failed callback not implemented" << std::endl;
     };
 }

@@ -174,8 +174,8 @@ bool CacheRepository::save() noexcept {
 
         file.close();
         return true;
-    } catch (const std::exception &e) {
-        std::cerr << "Error saving cache: " << e.what() << std::endl;
+    } catch (const std::exception &) {
+        // Reported through the return value: the library does not write to stderr.
         return false;
     }
 }
