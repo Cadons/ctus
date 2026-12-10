@@ -70,13 +70,13 @@ int TUS::Http::HttpClient::getHttpReturnCode(const std::string &header) {
 
 void HttpClient::setupCURLRequest(CURL *curl, HttpMethod method,
                                   const Request &request) const {
-    string methodStr = convertHttpMethodToString(method);
+    std::string methodStr = convertHttpMethodToString(method);
     Progress progress{};
     if (request.getUrl().find("https://") == 0) {
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
         curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
     }
-    list<string> badURLChars = {"<", ">", "#", "%", "{", "}", "|", "\\", "^", "~", "[", "]", "`"};
+    list<std::string> badURLChars = {"<", ">", "#", "%", "{", "}", "|", "\\", "^", "~", "[", "]", "`"};
     for (auto const &badChar: badURLChars) {
         if (request.getUrl().back() == badChar[0]) {
             std::string requestSummury = request.getUrl() + " " + methodStr;

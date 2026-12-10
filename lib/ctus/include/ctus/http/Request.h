@@ -10,7 +10,6 @@
 #include <map>
 #include "ctus.h"
 #include <functional>
-using std::string;
 using std::map;
 using std::function;
 
@@ -42,12 +41,12 @@ namespace TUS::Http {
 
         Request(std::string url, std::string body, HttpMethod method);
 
-        Request(std::string url, std::string body, HttpMethod method, map<string, string> headers);
+        Request(std::string url, std::string body, HttpMethod method, map<std::string, std::string> headers);
 
-        Request(std::string url, std::string body, HttpMethod method, map<string, string> headers,
+        Request(std::string url, std::string body, HttpMethod method, map<std::string, std::string> headers,
                 SuccessCallback onSuccessCallback);
 
-        Request(std::string url, std::string body, HttpMethod method, map<string, string> headers,
+        Request(std::string url, std::string body, HttpMethod method, map<std::string, std::string> headers,
                 SuccessCallback onSuccessCallback, ErrorCallback onErrorCallback);
 
         /**
@@ -75,7 +74,7 @@ namespace TUS::Http {
 
         [[nodiscard]] HttpMethod getMethod() const;
 
-        [[nodiscard]] map<string, string> getHeaders() const;
+        [[nodiscard]] map<std::string, std::string> getHeaders() const;
 
         void setOnSuccessCallback(SuccessCallback onSuccessCallback);
 
@@ -89,7 +88,7 @@ namespace TUS::Http {
         std::string url;
         std::string body;
         HttpMethod method;
-        map<string, string> headers;
+        map<std::string, std::string> headers;
         SuccessCallback m_onSuccessCallback;
         ErrorCallback m_onErrorCallback;
 

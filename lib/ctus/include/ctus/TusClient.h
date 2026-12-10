@@ -19,9 +19,7 @@
 #include "ctus.h"
 #include "logging/ILogger.h"
 
-using std::string;
 using std::unique_ptr;
-using std::filesystem::path;
 
 /**
  * @brief The TusClient class represents a client for uploading files using the
@@ -81,9 +79,9 @@ namespace TUS {
         virtual void setRequestTimeout(std::chrono::milliseconds ms) = 0;
 
         // Getters
-        [[nodiscard]] virtual path getFilePath() const = 0;
+        [[nodiscard]] virtual std::filesystem::path getFilePath() const = 0;
 
-        [[nodiscard]] virtual string getUrl() const = 0;
+        [[nodiscard]] virtual std::string getUrl() const = 0;
 
         /**
          * @brief get the time that TUS library have to wait between 2 chunk upload
@@ -100,13 +98,13 @@ namespace TUS {
     private:
         using OnSuccessCallback = std::function<void(std::string, std::string)>;
         using OnErrorCallback = std::function<void(std::string, std::string)>;
-        string m_url;
-        path m_filePath;
+        std::string m_url;
+        std::filesystem::path m_filePath;
         std::atomic<TusStatus> m_status;
 
         int m_chunkNumber = 0;
         int m_uploadedChunks = 0;
-        string m_tusLocation;
+        std::string m_tusLocation;
         int m_uploadOffset = 0;
         size_t m_uploadLength = 0;
         std::chrono::milliseconds m_requestTimeout = std::chrono::milliseconds(
@@ -129,7 +127,7 @@ namespace TUS {
 
         boost::uuids::uuid m_uuid;
 
-        string getUUIDString() const;
+        std::string getUUIDString() const;
 
         bool uploadChunks();
 
@@ -144,10 +142,10 @@ namespace TUS {
         void sanitizeUrl();
 
     public:
-        TusClient(string appName, string url, path filePath, int chunkSize,
+        TusClient(std::string appName, std::string url, std::filesystem::path filePath, int chunkSize,
                   Logging::LogLevel logLevel = Logging::LogLevel::_NONE_);
 
-        TusClient(string appName, string url, path filePath, Logging::LogLevel logLevel = Logging::LogLevel::_NONE_);
+        TusClient(std::string appName, std::string url, std::filesystem::path filePath, Logging::LogLevel logLevel = Logging::LogLevel::_NONE_);
 
         ~TusClient() override;
 
@@ -204,9 +202,9 @@ namespace TUS {
 
         std::map<std::string, std::string, std::less<> > getTusServerInformation() const;
 
-        path getFilePath() const override;
+        std::filesystem::path getFilePath() const override;
 
-        string getUrl() const override;
+        std::string getUrl() const override;
 
         void setRequestTimeout(std::chrono::milliseconds ms) override;
 
@@ -230,19 +228,19 @@ namespace TUS {
          * @ param header Details regarding the successful upload, such as the response header.
          */
     private:
-        void handleSuccessfulUpload(const string &header);
+        void handleSuccessfulUpload(const std::string &header);
 
         /**
          * @brief Handles conflicts that occur during an upload process in the TUS library.
          * @param header Details regarding the conflict to be resolved.
          */
-        void handleUploadConflict(const string &header);
+        void handleUploadConflict(const std::string &header);
 
         /**
          * @brief Handle errors encountered during the upload process.
          * @param header An integer representing the specific error encountered.
          */
-       [[noreturn]] void handleUploadError(const string &header);
+       [[noreturn]] void handleUploadError(const std::string &header);
     };
 } // namespace TUS
 #endif // INCLUDE_TUSCLIENT_H_

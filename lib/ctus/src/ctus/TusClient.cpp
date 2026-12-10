@@ -26,56 +26,7 @@ using TUS::TusStatus;
 using TUS::Logging::GLoggingService;
 using TUS::Logging::LogLevel;
 
-void TusClient::initialize(int chunkSize) {
-    sanitizeUrl();
-    createTusFile();
-    m_cacheManager = std::make_unique<TUS::Cache::CacheRepository>(m_appName);
-    m_fileChunker = std::make_unique<TUS::Chunk::FileChunker>(m_appName, getUUIDString(), m_filePath, chunkSize);
-    // update the tusFile with the data from the cache
-    if (m_cacheManager->findByHash(m_tusFile->getIdentificationHash()) !=
-        nullptr) {
-        auto tusFile = m_cacheManager->findByHash(m_tusFile->getIdentificationHash());
-        m_tusFile->setUploadOffset(tusFile->getUploadOffset());
-        m_tusFile->setLastEdit(tusFile->getLastEdit());
-        m_tusFile->setTusIdentifier(tusFile->getTusIdentifier());
-        m_tusFile->setResumeFrom(tusFile->getResumeFrom());
-        m_tusFile->setChunkNumber(tusFile->getChunkNumber());
-        m_chunkNumber = m_tusFile->getChunkNumber();
-    }
-}
-
-TusClient::TusClient(std::string appName, std::string url, path filePath,
-                     const int chunkSize, Logging::LogLevel logLevel)
-    : m_url(std::move(url)), m_filePath(std::move(filePath)),
-      m_status(TusStatus::READY), m_httpClient(std::make_unique<TUS::Http::HttpClient>(
-          std::make_unique<TUS::Logging::GLoggingService>(logLevel))),
-      m_logger(std::make_unique<Logging::GLoggingService>(logLevel)),
-      m_appName(std::move(appName)) {
-    initialize(chunkSize);
-}
-
-TusClient::TusClient(std::string appName, std::string url, path filePath,
-                     TUS::Logging::LogLevel logLevel)
-    : m_url(std::move(url)), m_filePath(std::move(filePath)),
-      m_status(TusStatus::READY), m_httpClient(std::make_unique<TUS::Http::HttpClient>(
-          std::make_unique<TUS::Logging::GLoggingService>(logLevel))),
-      m_logger(std::make_unique<TUS::Logging::GLoggingService>(logLevel)),
-      m_appName(std::move(appName)) {
-    initialize(0);
-}
-
-TusClient::~TusClient() {
-    m_httpClient->abortAll();
-}
-
-void TusClient::createTusFile() {
-    m_tusFile.reset();
-    boost::uuids::uuid uuid = random_generator()();
-    m_uuid = uuid;
-    m_tusFile = std::make_unique<TUS::Cache::TUSFile>(m_filePath, m_url,
-                                                      m_appName, m_uuid);
-}
-
+namespace {
 std::string extractHeaderValue(const std::string &header,
                                const std::string &key) {
     const auto toLower = [](const std::string &s) {
@@ -122,6 +73,58 @@ std::string extractHeaderValue(const std::string &header,
 
     return "";
 }
+}
+
+void TusClient::initialize(int chunkSize) {
+    sanitizeUrl();
+    createTusFile();
+    m_cacheManager = std::make_unique<TUS::Cache::CacheRepository>(m_appName);
+    m_fileChunker = std::make_unique<TUS::Chunk::FileChunker>(m_appName, getUUIDString(), m_filePath, chunkSize);
+    // update the tusFile with the data from the cache
+    if (m_cacheManager->findByHash(m_tusFile->getIdentificationHash()) !=
+        nullptr) {
+        auto tusFile = m_cacheManager->findByHash(m_tusFile->getIdentificationHash());
+        m_tusFile->setUploadOffset(tusFile->getUploadOffset());
+        m_tusFile->setLastEdit(tusFile->getLastEdit());
+        m_tusFile->setTusIdentifier(tusFile->getTusIdentifier());
+        m_tusFile->setResumeFrom(tusFile->getResumeFrom());
+        m_tusFile->setChunkNumber(tusFile->getChunkNumber());
+        m_chunkNumber = m_tusFile->getChunkNumber();
+    }
+}
+
+TusClient::TusClient(std::string appName, std::string url, std::filesystem::path filePath,
+                     const int chunkSize, Logging::LogLevel logLevel)
+    : m_url(std::move(url)), m_filePath(std::move(filePath)),
+      m_status(TusStatus::READY), m_httpClient(std::make_unique<TUS::Http::HttpClient>(
+          std::make_unique<TUS::Logging::GLoggingService>(logLevel))),
+      m_logger(std::make_unique<Logging::GLoggingService>(logLevel)),
+      m_appName(std::move(appName)) {
+    initialize(chunkSize);
+}
+
+TusClient::TusClient(std::string appName, std::string url, std::filesystem::path filePath,
+                     TUS::Logging::LogLevel logLevel)
+    : m_url(std::move(url)), m_filePath(std::move(filePath)),
+      m_status(TusStatus::READY), m_httpClient(std::make_unique<TUS::Http::HttpClient>(
+          std::make_unique<TUS::Logging::GLoggingService>(logLevel))),
+      m_logger(std::make_unique<TUS::Logging::GLoggingService>(logLevel)),
+      m_appName(std::move(appName)) {
+    initialize(0);
+}
+
+TusClient::~TusClient() {
+    m_httpClient->abortAll();
+}
+
+void TusClient::createTusFile() {
+    m_tusFile.reset();
+    boost::uuids::uuid uuid = random_generator()();
+    m_uuid = uuid;
+    m_tusFile = std::make_unique<TUS::Cache::TUSFile>(m_filePath, m_url,
+                                                      m_appName, m_uuid);
+}
+
 
 bool TusClient::upload() {
     if (m_tusFile == nullptr) {
@@ -210,7 +213,7 @@ bool TusClient::uploadChunks() {
     return true;
 }
 
-void TusClient::handleSuccessfulUpload(const string &header) {
+void TusClient::handleSuccessfulUpload(const std::string &header) {
     if (m_status.load() == TusStatus::CANCELED) {
         m_logger->debug("Upload canceled");
         return;
@@ -228,7 +231,7 @@ void TusClient::handleSuccessfulUpload(const string &header) {
     m_progress.store(progress);
 }
 
-void TusClient::handleUploadConflict(const string &header) {
+void TusClient::handleUploadConflict(const std::string &header) {
     if (m_retry < 3) {
         m_retry++;
         m_logger->warning("Conflict detected, retrying the upload");
@@ -242,7 +245,7 @@ void TusClient::handleUploadConflict(const string &header) {
     std::this_thread::sleep_for(m_requestTimeout);
 }
 
-void TusClient::handleUploadError(const string &header) {
+void TusClient::handleUploadError(const std::string &header) {
     m_logger->error(fmt::format("Error: Unable to upload chunk {}", m_uploadedChunks));
     m_logger->error(header);
     m_status.store(TusStatus::FAILED);
@@ -300,8 +303,8 @@ void TusClient::cancel() {
         return;
     }
     m_status.store(TusStatus::CANCELED);
-    function<void(string, string)> onSuccess = [this]([[maybe_unused]] const string &header,
-                                                      [[maybe_unused]] const string &data) {
+    function<void(std::string, std::string)> onSuccess = [this]([[maybe_unused]] const std::string &header,
+                                                      [[maybe_unused]] const std::string &data) {
         m_cacheManager->remove(m_tusFile);
         m_cacheManager->save();
         m_logger->info("Upload canceled");
@@ -348,12 +351,12 @@ void TusClient::getUploadInfo() {
 }
 
 std::map<std::string, std::string, std::less<> > TusClient::getTusServerInformation() const {
-    std::map<string, string, std::less<> > serverInfo;
+    std::map<std::string, std::string, std::less<> > serverInfo;
     std::map<std::string, std::string> headers;
     headers["accept"] = "*/*";
 
-    function<void(string, string)> onSuccess = [&serverInfo](const string &header,
-                                                             [[maybe_unused]] const string &data) {
+    function<void(std::string, std::string)> onSuccess = [&serverInfo](const std::string &header,
+                                                             [[maybe_unused]] const std::string &data) {
         serverInfo["Upload-Offset"] =
                 extractHeaderValue(header, "Upload-Offset");
         serverInfo["Upload-Length"] =
@@ -428,7 +431,7 @@ bool TusClient::retry() {
     }
 }
 
-path TusClient::getFilePath() const { return m_filePath; }
+std::filesystem::path TusClient::getFilePath() const { return m_filePath; }
 
 std::string TusClient::getUrl() const { return m_url; }
 

@@ -62,7 +62,7 @@ namespace TUS::Http {
 
         bool isAuthenticated() override;
 
-        static string convertHttpMethodToString(HttpMethod method);
+        static std::string convertHttpMethodToString(HttpMethod method);
 
         static int getHttpReturnCode(const std::string &header);
 
@@ -98,7 +98,7 @@ namespace TUS::Http {
          */
         static int progressCallback(void *clientp, double dltotal, double dlnow, double ultotal, double ulnow);
 
-        std::shared_ptr<string> m_buffer;
+        std::shared_ptr<std::string> m_buffer;
     };
 }
 

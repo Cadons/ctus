@@ -8,7 +8,6 @@
 #include "ctus.h"
 #include <list>
 using std::list;
-using std::string;
 
 namespace TUS::Http {
     class Request;

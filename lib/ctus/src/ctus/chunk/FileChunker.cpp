@@ -136,7 +136,7 @@ int FileChunker::chunkFile() {
 }
 
 bool FileChunker::removeChunkFiles() {
-    if (path filesTempDir = getTemporaryDir(); std::filesystem::exists(filesTempDir)) {
+    if (std::filesystem::path filesTempDir = getTemporaryDir(); std::filesystem::exists(filesTempDir)) {
         for (const auto &entry: std::filesystem::directory_iterator(filesTempDir)) {
             std::filesystem::remove(entry.path());
         }

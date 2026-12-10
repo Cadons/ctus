@@ -11,9 +11,6 @@
 #include <filesystem>
 #include "ctus.h"
 
-using std::string;
-using std::filesystem::path;
-
 
 namespace TUS::Chunk {
     class TUSChunk;
@@ -46,14 +43,14 @@ namespace TUS::Chunk {
          * @brief Gets the temporary directory for storing the chunks.
          * @return The temporary directory for storing the chunks.
          */
-        [[nodiscard]] virtual path getTemporaryDir() const = 0;
+        [[nodiscard]] virtual std::filesystem::path getTemporaryDir() const = 0;
 
         /**
          * @brief Gets the file path.
          * @param chunkNumber The number of the chunk.
          * @return The file path.
          */
-        [[nodiscard]] virtual string getChunkFilename(int chunkNumber) const = 0;
+        [[nodiscard]] virtual std::string getChunkFilename(int chunkNumber) const = 0;
 
         /**
          * @brief Divides the file into chunks.
@@ -79,7 +76,7 @@ namespace TUS::Chunk {
          * @brief Gets the chunk file path.
          * @return The file path of the chunk.
          */
-        [[nodiscard]] virtual path getChunkFilePath(int chunkNumber) const = 0;
+        [[nodiscard]] virtual std::filesystem::path getChunkFilePath(int chunkNumber) const = 0;
 
         [[nodiscard]] virtual size_t getChunkSize() const = 0;
 
