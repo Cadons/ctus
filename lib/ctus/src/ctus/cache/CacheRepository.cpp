@@ -95,19 +95,41 @@ bool CacheRepository::open() {
     }
 
     json j;
-    file >> j;
-    if (!j.is_array() || j.empty()) {
+    try{
+        file >> j;
+    }catch (const json::parse_error &){
+        return false;
+    }
+
+    if (!j.is_array()) {
+        return false;
+    }
+    
+    if (j.empty()) {
         return true;
     }
 
-    std::vector<std::string> requiredFields = {
-        "uuid", "lastEdit", "hash", "filePath", "appName", "uploadUrl",
-        "uploadOffset", "resumeFrom", "tusId", "chunkNumber"
+    std::vector<std::string> stringFields = {
+        "uuid", "hash", "filePath", "appName", "uploadUrl",
+        "tusId"
     };
-    bool completeObject = true;
+    std::vector<std::string> integerFields = {
+        "lastEdit", "uploadOffset", "resumeFrom", "chunkNumber"
+    };
+    
     for (const auto &item: j) {
-        for (const auto &field: requiredFields) {
-            if (item.find(field) == item.end()) {
+        bool completeObject = true;
+        if (!item.is_object()){
+            continue;
+        }
+        for (const auto &field: stringFields) {
+            if (!item.contains(field) || !item[field].is_string()) {
+                completeObject = false;
+                break;
+            }
+        }
+        for (const auto &field: integerFields) {
+            if (!item.contains(field) || !item[field].is_number_integer()){
                 completeObject = false;
                 break;
             }
@@ -123,7 +145,12 @@ bool CacheRepository::open() {
         std::string uploadUrl = item["uploadUrl"];
         boost::uuids::string_generator gen;
         std::string uuidString = item["uuid"];
-        boost::uuids::uuid uuid = gen(uuidString);
+        boost::uuids::uuid uuid{};
+        try{
+            uuid = gen(uuidString);
+        } catch (const std::exception &){
+            continue;
+        }
         auto tusFile = std::make_shared<TUSFile>(filePath, uploadUrl, appName, uuid);
         tusFile->setUploadOffset(item["uploadOffset"]);
         tusFile->setResumeFrom(item["resumeFrom"]);
