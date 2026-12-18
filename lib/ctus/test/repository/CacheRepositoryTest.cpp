@@ -9,6 +9,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
+#include <nlohmann/json.hpp>
 
 #include "cache/CacheRepository.h"
 
@@ -90,4 +91,60 @@ TEST_F(CacheRepositoryTest, saveAndOpen) {
     EXPECT_EQ(result[0]->getUploadUrl(), "http://localhost:1080/upload");
     EXPECT_EQ(result.size(), 1);
     EXPECT_EQ(result[0]->getIdentificationHash(), file->getIdentificationHash());
+}
+
+TEST_F(CacheRepositoryTest, openCorruptJson) {
+    std::filesystem::create_directories(std::filesystem::temp_directory_path() / "test-app");
+    std::ofstream file(std::filesystem::temp_directory_path() / "test-app" / ".cache.json");
+    file << "{invalid json}";
+    file.close();
+    EXPECT_FALSE(cacheRepository->open());
+}
+
+TEST_F(CacheRepositoryTest, openNonArrayJson) {
+    std::filesystem::create_directories(std::filesystem::temp_directory_path() / "test-app");
+    std::ofstream file(std::filesystem::temp_directory_path() / "test-app" / ".cache.json");
+    file << "{\"key\":123}";
+    file.close();
+    EXPECT_FALSE(cacheRepository->open());
+}
+
+TEST_F(CacheRepositoryTest, openInvalidUuid) {
+    nlohmann::json item;
+    item["uuid"] = "not-a-uuid";
+    item["filePath"] = m_filePath.string();
+    item["hash"] = "test";
+    item["appName"] = "test";
+    item["uploadUrl"] = "test";
+    item["tusId"] = "test";
+    item["uploadOffset"] = 0;
+    item["lastEdit"] = 0;
+    item["resumeFrom"] = 0;
+    item["chunkNumber"] = 0;
+    std::filesystem::create_directories(std::filesystem::temp_directory_path() / "test-app");
+    std::ofstream file(std::filesystem::temp_directory_path() / "test-app" / ".cache.json");
+    file << nlohmann::json::array({item}).dump();
+    file.close();
+    EXPECT_TRUE(cacheRepository->open());
+    EXPECT_TRUE(cacheRepository->findAll().empty());
+}
+
+TEST_F(CacheRepositoryTest, openWrongFieldType) {
+    nlohmann::json item;
+    item["uuid"] = boost::uuids::to_string(m_uuid);
+    item["filePath"] = m_filePath.string();
+    item["hash"] = "test";
+    item["appName"] = "test";
+    item["uploadUrl"] = "test";
+    item["tusId"] = "test";
+    item["uploadOffset"] = "not a number";
+    item["lastEdit"] = 0;
+    item["resumeFrom"] = 0;
+    item["chunkNumber"] = 0;
+    std::filesystem::create_directories(std::filesystem::temp_directory_path() / "test-app");
+    std::ofstream file(std::filesystem::temp_directory_path() / "test-app" / ".cache.json");
+    file << nlohmann::json::array({item}).dump();
+    file.close();
+    EXPECT_TRUE(cacheRepository->open());
+    EXPECT_TRUE(cacheRepository->findAll().empty());
 }
