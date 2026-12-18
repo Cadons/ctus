@@ -19,6 +19,25 @@ using json = nlohmann::json;
 using TUS::Cache::CacheRepository;
 using TUS::Cache::TUSFile;
 
+namespace{
+struct CacheEntry
+{
+    std::string uuid;
+    std::string hash;
+    std::string filePath;
+    std::string appName;
+    std::string uploadUrl;
+    std::string tusId;
+    int64_t lastEdit = 0;
+    int64_t uploadOffset = 0;
+    int resumeFrom = 0;
+    int chunkNumber = 0;
+
+   NLOHMANN_DEFINE_TYPE_INTRUSIVE(CacheEntry, uuid, hash, filePath, appName, uploadUrl, tusId, lastEdit, uploadOffset, resumeFrom, chunkNumber);
+};
+}
+
+
 CacheRepository::CacheRepository(std::string appName, bool clear)
     : m_appName(std::move(appName)), m_path(std::filesystem::temp_directory_path() / m_appName / ".cache.json") {
     if (!std::filesystem::exists(m_path.parent_path())) {
@@ -109,42 +128,22 @@ bool CacheRepository::open() {
         return true;
     }
 
-    std::vector<std::string> stringFields = {
-        "uuid", "hash", "filePath", "appName", "uploadUrl",
-        "tusId"
-    };
-    std::vector<std::string> integerFields = {
-        "lastEdit", "uploadOffset", "resumeFrom", "chunkNumber"
-    };
-    
-    for (const auto &item: j) {
-        bool completeObject = true;
-        if (!item.is_object()){
+    for (const auto &rawItem : j) {
+        CacheEntry item;
+        try {
+            item = rawItem.get<CacheEntry>();
+        } catch (const nlohmann::json::exception &) {
             continue;
         }
-        for (const auto &field: stringFields) {
-            if (!item.contains(field) || !item[field].is_string()) {
-                completeObject = false;
-                break;
-            }
-        }
-        for (const auto &field: integerFields) {
-            if (!item.contains(field) || !item[field].is_number_integer()){
-                completeObject = false;
-                break;
-            }
-        }
-        if (!completeObject) {
-            continue;
-        }
-        std::string filePath = item["filePath"];
+
+        std::string filePath = item.filePath;
         if (!std::filesystem::exists(filePath)) {
             continue;
         }
-        std::string appName = item["appName"];
-        std::string uploadUrl = item["uploadUrl"];
+        std::string appName = item.appName;
+        std::string uploadUrl = item.uploadUrl;
         boost::uuids::string_generator gen;
-        std::string uuidString = item["uuid"];
+        std::string uuidString = item.uuid;
         boost::uuids::uuid uuid{};
         try{
             uuid = gen(uuidString);
@@ -152,11 +151,11 @@ bool CacheRepository::open() {
             continue;
         }
         auto tusFile = std::make_shared<TUSFile>(filePath, uploadUrl, appName, uuid);
-        tusFile->setUploadOffset(item["uploadOffset"]);
-        tusFile->setResumeFrom(item["resumeFrom"]);
-        tusFile->setLastEdit(item["lastEdit"]);
-        tusFile->setTusIdentifier(item["tusId"]);
-        tusFile->setChunkNumber(item["chunkNumber"]);
+        tusFile->setUploadOffset(item.uploadOffset);
+        tusFile->setResumeFrom(item.resumeFrom);
+        tusFile->setLastEdit(item.lastEdit);
+        tusFile->setTusIdentifier(item.tusId);
+        tusFile->setChunkNumber(item.chunkNumber);
         m_cache.push_back(tusFile);
     }
 
@@ -171,26 +170,22 @@ void CacheRepository::clearCache() {
 
 bool CacheRepository::save() noexcept {
     try {
-        json j;
-        if (!m_cache.empty()) {
-            for (const auto &file: m_cache) {
-                json item;
-                item["uuid"] = boost::uuids::to_string(file->getUuid());
-                item["lastEdit"] = file->getLastEdit();
-                item["hash"] = file->getIdentificationHash();
-                item["filePath"] = file->getFilePath();
-                item["appName"] = file->getAppName();
-                item["uploadUrl"] = file->getUploadUrl();
-                item["uploadOffset"] = file->getUploadOffset();
-                item["resumeFrom"] = file->getResumeFrom();
-                item["tusId"] = file->getTusIdentifier();
-                item["chunkNumber"] = file->getChunkNumber();
-                j.push_back(item);
-            }
-        } else {
-            j = json::array();
+        std::vector<CacheEntry> entries;
+        for (const auto &file : m_cache) {
+            CacheEntry entry;
+            entry.uuid = boost::uuids::to_string(file->getUuid());
+            entry.lastEdit = file->getLastEdit();
+            entry.hash = file->getIdentificationHash();
+            entry.filePath = file->getFilePath().string();
+            entry.appName = file->getAppName();
+            entry.uploadUrl = file->getUploadUrl();
+            entry.uploadOffset = file->getUploadOffset();
+            entry.resumeFrom = file->getResumeFrom();
+            entry.tusId = file->getTusIdentifier();
+            entry.chunkNumber = file->getChunkNumber();
+            entries.push_back(entry);
         }
-
+        json j = entries;
         std::ofstream file(m_path);
 
         if (!file.is_open()) {
